@@ -18,3 +18,8 @@ venv/
 CLAUDE.md
 .claude
 .readmes/
+
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/

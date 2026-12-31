@@ -1,0 +1,95 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mempool",
+        "description": "Connectez une instance Mempool de confiance. HTTPS est recommandé. Autorisez HTTP uniquement sur un réseau de confiance.",
+        "data": {
+          "base_url": "URL de l’instance",
+          "allow_http": "Autoriser HTTP sans chiffrement",
+          "update_interval": "Intervalle de mise à jour (60 à 3600 secondes)"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurer Mempool",
+        "description": "Connectez une instance Mempool de confiance. HTTPS est recommandé. Autorisez HTTP uniquement sur un réseau de confiance.",
+        "data": {
+          "base_url": "URL de l’instance",
+          "allow_http": "Autoriser HTTP sans chiffrement",
+          "update_interval": "Intervalle de mise à jour (60 à 3600 secondes)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Connexion impossible. Vérifiez l’URL et le réseau.",
+      "invalid_url": "Utilisez une URL HTTP(S), sans identifiants, paramètres ni fragment.",
+      "http_not_allowed": "Autorisez explicitement HTTP ou utilisez HTTPS.",
+      "invalid_response": "La réponse ne correspond pas à un serveur Mempool valide.",
+      "invalid_settings": "Choisissez un intervalle entre 60 et 3600 secondes.",
+      "rate_limited": "Le serveur demande une pause. Réessayez plus tard.",
+      "redirect_not_allowed": "Les redirections sont bloquées. Indiquez l’URL finale de l’instance."
+    },
+    "abort": {
+      "already_configured": "Cette instance est déjà configurée.",
+      "reconfigure_successful": "La configuration a été mise à jour."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "fastest_fee": {
+        "name": "Frais les plus rapides"
+      },
+      "half_hour_fee": {
+        "name": "Frais à trente minutes"
+      },
+      "hour_fee": {
+        "name": "Frais à une heure"
+      },
+      "economy_fee": {
+        "name": "Frais économiques"
+      },
+      "minimum_fee": {
+        "name": "Frais minimaux"
+      },
+      "mempool_tx_count": {
+        "name": "Transactions en attente"
+      },
+      "mempool_size": {
+        "name": "Taille de la mempool"
+      },
+      "block_height": {
+        "name": "Hauteur de bloc"
+      },
+      "difficulty_progress": {
+        "name": "Progression de difficulté"
+      },
+      "difficulty_change": {
+        "name": "Estimation de difficulté"
+      },
+      "remaining_blocks": {
+        "name": "Blocs avant ajustement"
+      },
+      "network_hashrate": {
+        "name": "Puissance du réseau"
+      },
+      "network_difficulty": {
+        "name": "Difficulté du réseau"
+      },
+      "total_miners_reward": {
+        "name": "Récompenses des mineurs (144 blocs)"
+      },
+      "avg_block_fees": {
+        "name": "Frais moyens par bloc (144 blocs)"
+      },
+      "avg_tx_fee": {
+        "name": "Frais moyens par transaction (144 blocs)"
+      },
+      "latest_block_miner": {
+        "name": "Mineur du dernier bloc"
+      },
+      "btc_price": {
+        "name": "Prix du BTC"
+      }
+    }
+  }
+}

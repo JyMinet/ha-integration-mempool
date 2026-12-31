@@ -15,24 +15,19 @@ jobs:
       contents: write
     steps:
       - name: Checkout the repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Adjust version number
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         shell: bash
         run: |
-          version="${{ github.event.release.tag_name }}"
-          version="${version#v}"
-          jq --arg version "$version" '.version = $version' \
-            "${{ github.workspace }}/custom_components/mempool/manifest.json" > tmp.json \
-            && mv tmp.json "${{ github.workspace }}/custom_components/mempool/manifest.json"
+          python3 scripts/build_release.py --version "$RELEASE_TAG" --layout component --output mempool.zip
 
-      - name: Create zip for release
-        shell: bash
-        run: |
-          cd "${{ github.workspace }}/custom_components/mempool"
-          zip mempool.zip -r ./
+      - name: Check archive
+        run: python3 -m zipfile -t mempool.zip
 
       - name: Upload zip to release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5
         with:
-          files: ${{ github.workspace }}/custom_components/mempool/mempool.zip
+          files: mempool.zip

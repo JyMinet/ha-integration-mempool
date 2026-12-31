@@ -3,21 +3,93 @@
     "step": {
       "user": {
         "title": "Mempool",
-        "description": "Connect to a mempool.space instance to monitor Bitcoin network metrics.",
+        "description": "Connect to a trusted Mempool instance. HTTPS is recommended. HTTP requires explicit consent.",
         "data": {
-          "base_url": "Instance URL"
-        },
-        "data_description": {
-          "base_url": "URL of your mempool.space instance. Leave default for the public API."
+          "base_url": "Instance URL",
+          "allow_http": "Allow unencrypted HTTP (trusted local network only)",
+          "update_interval": "Update interval (60–3600 seconds)"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Mempool",
+        "description": "Connect to a trusted Mempool instance. HTTPS is recommended. HTTP requires explicit consent.",
+        "data": {
+          "base_url": "Instance URL",
+          "allow_http": "Allow unencrypted HTTP (trusted local network only)",
+          "update_interval": "Update interval (60–3600 seconds)"
         }
       }
     },
     "error": {
-      "cannot_connect": "Failed to connect to the mempool.space instance.",
-      "unknown": "Unexpected error."
+      "cannot_connect": "Unable to reach the instance. Check its URL and connection.",
+      "invalid_url": "Use an HTTP(S) URL without credentials, query parameters or fragments.",
+      "http_not_allowed": "Enable the HTTP option explicitly, or use HTTPS.",
+      "invalid_response": "The server did not return valid Mempool backend data.",
+      "invalid_settings": "Choose an update interval between 60 and 3600 seconds.",
+      "rate_limited": "The server requested a pause. Wait before trying again.",
+      "redirect_not_allowed": "Redirects are blocked. Enter the final instance URL."
     },
     "abort": {
-      "already_configured": "This mempool.space instance is already configured."
+      "already_configured": "This instance is already configured.",
+      "reconfigure_successful": "Instance settings updated."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "fastest_fee": {
+        "name": "Fastest fee"
+      },
+      "half_hour_fee": {
+        "name": "Half hour fee"
+      },
+      "hour_fee": {
+        "name": "Hour fee"
+      },
+      "economy_fee": {
+        "name": "Economy fee"
+      },
+      "minimum_fee": {
+        "name": "Minimum fee"
+      },
+      "mempool_tx_count": {
+        "name": "Mempool TX count"
+      },
+      "mempool_size": {
+        "name": "Mempool size"
+      },
+      "block_height": {
+        "name": "Block height"
+      },
+      "difficulty_progress": {
+        "name": "Difficulty adjustment progress"
+      },
+      "difficulty_change": {
+        "name": "Difficulty adjustment estimate"
+      },
+      "remaining_blocks": {
+        "name": "Difficulty adjustment remaining blocks"
+      },
+      "network_hashrate": {
+        "name": "Network hashrate"
+      },
+      "network_difficulty": {
+        "name": "Network difficulty"
+      },
+      "total_miners_reward": {
+        "name": "Total miners reward (144 blocks)"
+      },
+      "avg_block_fees": {
+        "name": "Avg block fees (144 blocks)"
+      },
+      "avg_tx_fee": {
+        "name": "Avg TX fee (144 blocks)"
+      },
+      "latest_block_miner": {
+        "name": "Latest block miner"
+      },
+      "btc_price": {
+        "name": "BTC price"
+      }
     }
   }
 }

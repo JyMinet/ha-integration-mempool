@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TypeAlias
 
 from homeassistant.config_entries import ConfigEntry
 
@@ -19,4 +18,4 @@ class MempoolData:
     coordinator: MempoolDataUpdateCoordinator
 
 
-MempoolConfigEntry: TypeAlias = ConfigEntry[MempoolData]
+type MempoolConfigEntry = ConfigEntry[MempoolData]

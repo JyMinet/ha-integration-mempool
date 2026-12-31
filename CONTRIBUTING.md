@@ -1,66 +1,13 @@
-# Contributing
+# Development and verification
 
-Contributions are welcome! Please open a pull request against the `master` branch.
+This tree is a local derivative of damanic/ha-integration-mempool 1.0.3. See CHANGELOG-SECURITY.md and LICENSE. No upstream repository changes or release publication are performed by local tests or builds.
 
-## Development Setup
+Use a separate virtual environment. Install requirements.txt for linting and requirements-test.txt for the Home Assistant 2026.10.4 fixture environment (Python 3.14), or requirements-test-min.txt for Home Assistant 2024.12.0 (Python 3.13).
 
-1. Fork and clone the repository:
+Run `python -m ruff check .`, `python -m ruff format . --check` and `python -m pytest`. Tests cover schema rejection, real local HTTP streams, response limits, redirects, timeouts, rate limiting, config flows, migration, reconfiguration, availability, translations, diagnostics, template evaluation and release packaging.
 
-   ```bash
-   git clone https://github.com/<your-username>/ha-integration-mempool.git
-   cd ha-integration-mempool
-   ```
+The tests do not contact mempool.space: API endpoint methods are mocked for HA lifecycle tests, and client transport tests use loopback HTTP servers. Bluetooth hardware is not initialized. A session fixture initializes c-ares' process-wide cleanup thread before the older fixture package checks for thread leaks.
 
-2. Create a feature branch:
+For Home Assistant 2026.12.0, use a separate environment with the core package and `scripts/smoke_runtime.py`. This avoids importing a fixture package built for another HA release. The script extracts the ZIP into a temporary directory, bootstraps real HA, and checks configuration, all 18 sensors, partial failure, recovery, reconfiguration, diagnostics and unload. Only remote API methods are mocked.
 
-   ```bash
-   git checkout -b my-feature
-   ```
-
-3. Install linting dependencies:
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. Run linting locally before committing:
-
-   ```bash
-   ruff check .
-   ruff format . --check
-   ```
-
-5. Auto-fix lint and formatting issues:
-
-   ```bash
-   ruff check . --fix
-   ruff format .
-   ```
-
-## Local Testing in Home Assistant
-
-Copy (or symlink) the integration into your HA config directory:
-
-```bash
-cp -r custom_components/mempool /path/to/ha-config/custom_components/
-```
-
-Restart Home Assistant after each change.
-
-## Submitting a Pull Request
-
-1. Push your branch to your fork.
-2. Open a pull request against `master` on the upstream repository.
-3. CI will automatically run HACS validation, hassfest, and linting checks — all must pass.
-4. Describe what your change does and why.
-
-## CI Workflows
-
-| Workflow | Trigger | Purpose |
-|---|---|---|
-| **Validate** | Push/PR to `master`, daily, manual | HACS validation and hassfest checks |
-| **Lint** | Push/PR to `master` | Ruff linting and format checks |
-
-## License
-
-By contributing, you agree that your contributions will be licensed under the [MIT License](LICENSE).
+Build manual installation archives with `scripts/build_release.py`. The `component` layout is reserved for upstream-style HACS assets. CI actions are pinned to full commits and Dependabot remains enabled. Verify dependency updates and run tests before changing the pinned references.

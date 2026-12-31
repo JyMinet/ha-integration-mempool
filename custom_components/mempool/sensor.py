@@ -13,7 +13,6 @@ from homeassistant.components.sensor import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .coordinator import MempoolDataUpdateCoordinator
 from .data import MempoolConfigEntry
 from .entity import MempoolEntity
 
@@ -25,29 +24,16 @@ SENSOR_DATA_MAP: dict[str, Callable[[dict[str, Any]], Any]] = {
     "minimum_fee": lambda data: data["fees"]["minimumFee"],
     "mempool_tx_count": lambda data: data["mempool"]["count"],
     "mempool_size": lambda data: data["mempool"]["vsize"],
-    "block_height": lambda data: data["tip_height"],
-    "difficulty_progress": lambda data: data["difficulty_adjustment"][
-        "progressPercent"
-    ],
-    "difficulty_change": lambda data: data["difficulty_adjustment"][
-        "difficultyChange"
-    ],
-    "remaining_blocks": lambda data: data["difficulty_adjustment"][
-        "remainingBlocks"
-    ],
-    "network_hashrate": lambda data: round(
-        data["hashrate"]["currentHashrate"] / 1e18, 2
-    ),
+    "block_height": lambda data: data["latest_block"]["height"],
+    "difficulty_progress": lambda data: data["difficulty_adjustment"]["progressPercent"],
+    "difficulty_change": lambda data: data["difficulty_adjustment"]["difficultyChange"],
+    "remaining_blocks": lambda data: data["difficulty_adjustment"]["remainingBlocks"],
+    "network_hashrate": lambda data: round(data["hashrate"]["currentHashrate"] / 1e18, 2),
     "network_difficulty": lambda data: data["hashrate"]["currentDifficulty"],
-    "total_miners_reward": lambda data: round(
-        int(data["reward_stats"]["totalReward"]) / 1e8, 4
-    ),
-    "avg_block_fees": lambda data: round(
-        int(data["reward_stats"]["totalFee"]) / 144 / 1e8, 8
-    ),
+    "total_miners_reward": lambda data: round(int(data["reward_stats"]["totalReward"]) / 1e8, 4),
+    "avg_block_fees": lambda data: round(int(data["reward_stats"]["totalFee"]) / 144 / 1e8, 8),
     "avg_tx_fee": lambda data: round(
-        int(data["reward_stats"]["totalFee"])
-        / max(int(data["reward_stats"]["totalTx"]), 1),
+        int(data["reward_stats"]["totalFee"]) / max(int(data["reward_stats"]["totalTx"]), 1),
         0,
     ),
     "latest_block_miner": lambda data: data["latest_block"]["extras"]["pool"]["name"],
@@ -216,15 +202,18 @@ class MempoolSensor(MempoolEntity, SensorEntity):
     """Representation of a Mempool sensor."""
 
     @property
+    def available(self) -> bool:
+        """Limit a failure to this sensor's group and reject stale values."""
+        return self.coordinator.is_group_available(self._group) and self.native_value is not None
+
+    @property
     def native_value(self) -> Any | None:
         """Return the sensor value."""
-        if self.coordinator.data is None:
+        if self.coordinator.data is None or not self.coordinator.is_group_available(self._group):
             return None
         try:
-            return SENSOR_DATA_MAP[self.entity_description.key](
-                self.coordinator.data
-            )
-        except (KeyError, TypeError):
+            return SENSOR_DATA_MAP[self.entity_description.key](self.coordinator.data)
+        except (KeyError, TypeError, ValueError, OverflowError):
             return None
 
 
@@ -234,16 +223,20 @@ class MempoolLatestBlockMinerSensor(MempoolSensor):
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         """Return pool slug and miner names as attributes."""
-        if self.coordinator.data is None:
-            return None
+        attributes = dict(super().extra_state_attributes or {})
+        if self.coordinator.data is None or not self.coordinator.is_group_available(self._group):
+            return attributes
         try:
             pool = self.coordinator.data["latest_block"]["extras"]["pool"]
-            return {
-                "slug": pool.get("slug"),
-                "miner_names": pool.get("minerNames"),
-            }
+            attributes.update(
+                {
+                    "slug": pool.get("slug"),
+                    "miner_names": pool.get("minerNames"),
+                }
+            )
+            return attributes
         except (KeyError, TypeError):
-            return None
+            return attributes
 
 
 class MempoolPriceSensor(MempoolSensor):
@@ -252,7 +245,9 @@ class MempoolPriceSensor(MempoolSensor):
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         """Return other currencies as attributes."""
-        if self.coordinator.data is None:
-            return None
+        attributes = dict(super().extra_state_attributes or {})
+        if self.coordinator.data is None or not self.coordinator.is_group_available(self._group):
+            return attributes
         price = self.coordinator.data.get("price", {})
-        return {k.lower(): v for k, v in price.items() if k != "USD"}
+        attributes.update({k.lower(): v for k, v in price.items() if k != "USD"})
+        return attributes

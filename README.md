@@ -1,98 +1,79 @@
-![Mempool logo](https://raw.githubusercontent.com/damanic/ha-integration-mempool/refs/heads/master/custom_components/mempool/brand/logo.png)
+# Mempool Security — Home Assistant / HACS
 
-# Mempool.space integration for Home Assistant
+Version **1.0.4+security.1**, derived from [damanic/ha-integration-mempool 1.0.3](https://github.com/damanic/ha-integration-mempool/releases/tag/1.0.3). This fork is maintained at [JyMinet/ha-integration-mempool](https://github.com/JyMinet/ha-integration-mempool) and is distributed through HACS as a custom repository. It is not a release from the upstream author. The MIT license and original attribution are retained.
 
-A Home Assistant custom integration that exposes Bitcoin network metrics from [mempool.space](https://mempool.space) as sensors. Works with both the public API and self-hosted instances.
+The integration exposes 18 Bitcoin network sensors: fee estimates, mempool statistics, block height, difficulty, network hashrate, mining rewards, last block's mining pool, and BTC prices. It never uses wallet keys or signs transactions.
 
-### Key Features
-- 🚀 **Recommended Fees**: Real-time fee estimates (Fastest, Half Hour, Economy).
-- ⛓️ **Blockchain Stats**: Monitor block height and difficulty adjustments.
-- ⛏️ **Mining Insights**: Track network hashrate and miner rewards.
-- 💰 **BTC Price**: Real-time Bitcoin price in multiple currencies.
+## Installation avec HACS
 
----
+[Ouvrir ce dépôt dans HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=JyMinet&repository=ha-integration-mempool&category=integration)
 
-### Sensors
-All sensors appear under a single **Mempool** device.
+1. Dans HACS, ouvre **⋮ → Dépôts personnalisés**.
+2. Ajoute `https://github.com/JyMinet/ha-integration-mempool`, catégorie **Intégration**.
+3. Ouvre **Mempool Security (JyMinet)** et télécharge la dernière version.
+4. Redémarre Home Assistant après le téléchargement.
 
-**Recommended Fees** 
-- **Fastest Fee**: Next-block fee estimate (sat/vB)
-- **Half Hour Fee**: ~30 min confirmation target (sat/vB)
-- **Hour Fee**: ~60 min confirmation target (sat/vB)
-- **Economy Fee**: Low-priority fee estimate (sat/vB)
-- **Minimum Fee**: Minimum relay fee (sat/vB)
+À partir de HA 2026.11, utilise **Paramètres → Marketplace → Ajouter depuis un lien** pour ajouter le même dépôt.
 
-**Blockchain & Mempool**
-- **Block Height**: Current blockchain tip height
-- **Mempool TX Count**: Unconfirmed transaction count
-- **Mempool Size**: Mempool virtual size (vB)
-- **Network Hashrate**: Current network hashrate (EH/s)
-- **Network Difficulty**: Current mining difficulty
+Pour une mise à jour, conserve l'entrée **Mempool** dans **Appareils et services** : le domaine reste `mempool`, et la migration préserve les identifiants enregistrés. Une installation HTTP doit être confirmée dans **Reconfigurer** après migration. Sauvegarde Home Assistant avant le remplacement. Si HACS signale un conflit avec le dépôt amont déjà installé, n'ajoute pas une deuxième entrée Mempool et conserve la configuration HA pendant le changement de dépôt.
 
-**Difficulty Adjustment** 
-- **Progress**: % through current retarget epoch
-- **Estimate**: % estimated next adjustment
-- **Remaining Blocks**: Blocks until next retarget
+La release fournit `mempool.zip` pour HACS, avec les fichiers du composant à la racine. L'archive `mempool-install.zip` est destinée à la copie manuelle dans le dossier de configuration.
 
-**Mining Reward Stats** (Last 144 blocks)
-- **Total Miners Reward**: Total revenue (BTC)
-- **Avg Block Fees**: Average fees per block (BTC)
-- **Avg TX Fee**: Average fee per transaction (sats)
+## Manual installation or upgrade
 
-**BTC Price** 
-- **USD State**: Current Bitcoin price in USD.
-- **Attributes**: EUR, GBP, CAD, etc. Access via templates:
-    - `{{ state_attr('sensor.mempool_btc_price', 'eur') }}`
+1. Back up your Home Assistant configuration and the existing `custom_components/mempool` directory.
+2. Stop Home Assistant and replace that directory with the one from the installation ZIP. Extract the ZIP into the Home Assistant configuration directory: the result must be `config/custom_components/mempool/manifest.json`.
+3. Restart Home Assistant. For an upgrade, keep the existing integration entry in Devices & Services so entity IDs are retained.
+4. For a first installation, add **Mempool** under Settings → Devices & Services. The default instance is `https://mempool.space`.
 
+This ZIP is a manual installation archive, not a file to import into Home Assistant's backup restoration screen. Use this fork as the managed HACS/Marketplace repository to retain the security changes; the upstream repository ships different code.
 
+## Connection settings
 
-## Example Use Cases
+Use the entry's **Reconfigure** action to change its base URL or polling interval (60–3600 seconds; default 300). The URL may include a base path and a non-default port. Credentials, query strings and fragments are rejected. Redirects are blocked: configure the final instance URL directly.
 
-### Mining Break-Even Calculator
+HTTPS certificate validation remains enabled. HTTP requires the explicit **Allow unencrypted HTTP** option. Existing HTTP entries become unavailable until reconfigured with that consent or moved to HTTPS; their entry and entity IDs are retained.
 
-You can use the sensors from this integration to calculate the maximum electricity price (per kWh) at which your miner breaks even. This template replaces hardcoded fee estimates, exchange rates, and block subsidy values with live data from the Mempool integration.
+An instance must provide valid Mempool `backend-info` data for setup. Optional statistics endpoints may fail independently after that: a price or mining endpoint outage does not disable fee or mempool sensors. A missing pool name only affects the last-miner sensor.
 
-See the [Mining Break-Even kWh Price Template](mining-breakeven-template.md) for more details and the full configuration example.
+## Freshness and resource limits
 
+Each sensor exposes a `last_success` timestamp for its metric group. A failed group becomes unavailable without publishing its old values as new. Values older than twice the configured interval, with a minimum of ten minutes, are rejected on evaluation. Automations can also inspect `last_success` explicitly.
 
-## Installation
+Requests have a ten-second total timeout; a complete metric group has a twenty-five-second budget. Response limits are 8 KiB for backend/fees, 128 bytes for the block hash, 16 KiB for prices, and 512 KiB for other endpoints. The client requests uncompressed bodies and rejects compressed responses so the size cap does not require unbounded decompression. Normal mempool.space responses were checked with this policy.
 
-### Marketplace
+HTTP 429 pauses requests to the same origin. `Retry-After` seconds and HTTP dates are supported, bounded from one second to one day. Without a usable header, delays grow from five minutes to one hour. The quiet period survives entry reloads while Home Assistant stays running. It is not persisted across a full process restart.
 
-Starting with Home Assistant 2026.11, you can install this extension using the Home Assistant **Marketplace**. 
+After initial setup, only groups with active sensor listeners are polled. The default fully enabled configuration normally uses eight requests per cycle; fee fallback may add one request to the first cycle on old instances. Runtime dependencies remain supplied by Home Assistant; the manifest adds no pip packages.
 
-[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=damanic&repository=ha-integration-mempool&category=integration)
+## Diagnostics, translations and example
 
-Or add it by hand:
+English and French interface/sensor names are included. Existing entity IDs remain stable; newly created entity IDs follow Home Assistant's server language. Diagnostics expose group availability, timestamps, safe error categories and retry delay without instance URLs or raw responses.
 
-1. Go to **Settings** → **Marketplace**.
-2. In the upper-right corner, select **Add from link**.
-3. Under **GitHub link**, enter `damanic/ha-integration-mempool` and select **Add**.
-4. Open the **Mempool** repository page and select **Install**
+See [CHANGELOG-SECURITY.md](CHANGELOG-SECURITY.md) for the fixes and [mining-breakeven-template.md](mining-breakeven-template.md) for the corrected template. Adapt example entity IDs to your registry, especially on a newly created French-language installation.
 
-### Manual
+## Validation and building
 
-1. Copy the `custom_components/mempool` folder into your Home Assistant `config/custom_components/` directory.
-2. Restart Home Assistant.
+Home Assistant 2024.12.0 remains the declared minimum. See `VALIDATION.md` for the actual verification results and scope. No claim is made that every intermediate HA version or self-hosted Mempool version has been tested.
 
-## Setup
+```sh
+python3 -m pip install -r requirements.txt -r requirements-test.txt
+python3 -m ruff check .
+python3 -m ruff format . --check
+python3 -m pytest
+python3 scripts/build_release.py --output dist/mempool-install.zip
+```
 
-1. Go to **Settings** → **Devices & Services** → **Add Integration**.
-2. Search for **Mempool**.
-3. Enter your instance URL (leave the default `https://mempool.space` for the public API, or enter your self-hosted URL).
-4. Click **Submit**.
+Use Python 3.14 for the normal test dependencies. For the minimum-version test environment, use Python 3.13 and `requirements-test-min.txt`. Both test dependency files pin the Home Assistant fixture release and its corresponding HA version. The standalone runtime test uses an installation with `homeassistant==2026.12.0` and no fixture package:
 
-## Rate Limits
+```sh
+python3 scripts/smoke_runtime.py dist/mempool-install.zip
+```
 
-The public mempool.space API enforces rate limits, though exact thresholds are [intentionally undisclosed](https://github.com/mempool/mempool/discussions/752). Exceeding limits returns HTTP 429 responses, and repeated violations may result in a ban.
+For an upstream-style HACS release asset instead of the manual installation layout:
 
-This integration makes **8 API calls per polling cycle** (default: every 5 minutes), which is conservative usage. If you experience 429 errors, consider:
+```sh
+python3 scripts/build_release.py --layout component --output dist/mempool.zip
+```
 
-- **Self-hosting** a [mempool instance](https://github.com/mempool/mempool) — self-hosted instances have no rate limits.
-- **Mempool Enterprise** at [mempool.space/enterprise](https://mempool.space/enterprise) for higher limits.
-
-No authentication is required for public API access.
-
-## License
-
-MIT
+The builder validates release versions and excludes tests, caches and compiled files. It includes the MIT license and produces deterministic ZIP entries. Nothing is published by these commands.
